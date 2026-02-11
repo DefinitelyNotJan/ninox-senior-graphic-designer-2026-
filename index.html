@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Jan Lönnqvist · Senior Graphic Designer · Ninox</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #0d1117;
+            font-family: 'Space Mono', monospace;
+            color: #fff;
+            overflow-x: hidden;
+        }
+        .scroll-container { height: 2000vh; }
+
+        .layout {
+            position: fixed;
+            inset: 0;
+            display: flex;
+        }
+
+        .canvas-area {
+            flex: 1;
+            position: relative;
+        }
+        canvas {
+            position: absolute;
+            inset: 0;
+        }
+
+        .info-panel {
+            width: 380px;
+            background: #080a0e;
+            border-left: 3px solid #FFB450;
+            padding: 20px 25px;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .brand {
+            font-size: 10px;
+            letter-spacing: 0.3em;
+            color: #FFB450;
+            margin-bottom: 15px;
+            flex-shrink: 0;
+        }
+
+        .metrics {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-shrink: 0;
+        }
+        .metric-label {
+            font-size: 8px;
+            letter-spacing: 0.15em;
+            color: #666;
+            margin-bottom: 2px;
+        }
+        .metric-value {
+            font-size: 20px;
+            font-weight: 700;
+            color: #FFB450;
+            transition: all 0.2s;
+        }
+        .metric-value.white { color: #fff; }
+        .metric-value.flash { color: #fff; transform: scale(1.1); }
+
+        .divider {
+            height: 2px;
+            background: #FFB450;
+            margin: 12px 0;
+            flex-shrink: 0;
+        }
+
+        .content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            min-height: 0;
+        }
+        .content-label {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.2em;
+            color: #FFB450;
+            margin-bottom: 10px;
+        }
+        .content-title {
+            font-size: 28px;
+            font-weight: 700;
+            line-height: 1.15;
+            margin-bottom: 12px;
+            color: #fff;
+            text-shadow: 0 0 20px rgba(255,180,80,0.3);
+        }
+        .content-text {
+            font-size: 14px;
+            line-height: 1.6;
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .nav {
+            display: flex;
+            gap: 8px;
+            padding: 12px 0;
+            flex-shrink: 0;
+        }
+        .nav-dot {
+            width: 8px;
+            height: 8px;
+            background: #333;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .nav-dot.active {
+            background: #FFB450;
+        }
+
+        .cta {
+            flex-shrink: 0;
+        }
+        .cta a {
+            display: block;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.15em;
+            text-align: center;
+            color: #000;
+            background: #FFB450;
+            padding: 14px;
+            text-decoration: none;
+            transition: all 0.3s;
+        }
+        .cta a:hover {
+            background: #ffc570;
+        }
+
+        .scroll-hint {
+            position: fixed;
+            bottom: 30px;
+            left: calc(50% - 210px);
+            transform: translateX(-50%);
+            font-size: 10px;
+            color: #4a5568;
+            letter-spacing: 0.2em;
+            animation: pulse 2s infinite;
+            z-index: 100;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+        @media (max-width: 800px) {
+            .scroll-hint { display: none; }
+        }
+
+        @media (max-width: 1000px) {
+            .info-panel { width: 320px; padding: 15px 20px; }
+            .content-title { font-size: 24px; }
+            .content-text { font-size: 13px; }
+            .metric-value { font-size: 18px; }
+        }
+        @media (max-width: 700px) {
+            .layout { flex-direction: column; }
+            .canvas-area { height: 45vh; }
+            .info-panel {
+                width: 100%;
+                height: auto;
+                border-left: none;
+                border-top: 3px solid #FFB450;
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="scroll-container"></div>
+
+<div class="layout">
+    <div class="canvas-area">
+        <canvas id="c"></canvas>
+    </div>
+    <div class="info-panel">
+        <div class="brand">NINOX · APPLICATION</div>
+
+        <div class="metrics">
+            <div>
+                <div class="metric-label">SCORE</div>
+                <div class="metric-value" id="score">000000</div>
+            </div>
+            <div>
+                <div class="metric-label">LINES</div>
+                <div class="metric-value white" id="lines">000</div>
+            </div>
+            <div>
+                <div class="metric-label">LEVEL</div>
+                <div class="metric-value white" id="level">01</div>
+            </div>
+            <div>
+                <div class="metric-label">PIECES</div>
+                <div class="metric-value white" id="pieces">000</div>
+            </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="content">
+            <div class="content-label" id="label">SENIOR GRAPHIC DESIGNER</div>
+            <div class="content-title" id="title">Building blocks that scale</div>
+            <div class="content-text" id="text">12+ years designing systems for global brands.</div>
+        </div>
+
+        <div class="nav" id="nav"></div>
+
+        <div class="cta">
+            <a href="mailto:jan.lonnqvist@windowslive.com">START GAME →</a>
+        </div>
+    </div>
+</div>
+
+<div class="scroll-hint">SCROLL TO PLAY ↓</div>
+
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+
+const canvas = document.getElementById('c');
+const canvasArea = document.querySelector('.canvas-area');
+
+const scene = new THREE.Scene();
+const camera = new THREE.OrthographicCamera(-10, 10, 12, -12, 0.1, 100);
+camera.position.z = 20;
+
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setClearColor(0x0d1117);
+
+// Tetromino definitions
+const TETROMINOES = [
+    { name: 'I', color: 0x00d4aa, cells: [[0,0], [1,0], [2,0], [3,0]], width: 4 },
+    { name: 'O', color: 0xfbbf24, cells: [[0,0], [1,0], [0,1], [1,1]], width: 2 },
+    { name: 'T', color: 0xa855f7, cells: [[0,0], [1,0], [2,0], [1,1]], width: 3 },
+    { name: 'L', color: 0xFFB450, cells: [[0,0], [0,1], [0,2], [1,2]], width: 2 },
+    { name: 'J', color: 0x3b82f6, cells: [[1,0], [1,1], [1,2], [0,2]], width: 2 },
+    { name: 'S', color: 0x22c55e, cells: [[1,0], [2,0], [0,1], [1,1]], width: 3 },
+    { name: 'Z', color: 0xff6b9d, cells: [[0,0], [1,0], [1,1], [2,1]], width: 3 },
+];
+
+const GRID_W = 10;
+const GRID_H = 20;
+const BLOCK_SIZE = 0.85;
+const OFFSET_X = -(GRID_W * BLOCK_SIZE) / 2 + BLOCK_SIZE / 2;
+const OFFSET_Y = -(GRID_H * BLOCK_SIZE) / 2 + BLOCK_SIZE / 2;
+
+// Grid state
+const grid = [];
+for (let y = 0; y < GRID_H; y++) {
+    grid[y] = new Array(GRID_W).fill(null);
+}
+
+function createBlock(color) {
+    const group = new THREE.Group();
+    const size = BLOCK_SIZE * 0.9;
+
+    const geo = new THREE.BoxGeometry(size, size, size * 0.5);
+    const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.95 });
+    group.add(new THREE.Mesh(geo, mat));
+
+    const hlGeo = new THREE.BoxGeometry(size * 0.85, size * 0.1, size * 0.5);
+    const hlMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.4 });
+    const hl = new THREE.Mesh(hlGeo, hlMat);
+    hl.position.y = size * 0.45;
+    group.add(hl);
+
+    const shGeo = new THREE.BoxGeometry(size * 0.85, size * 0.1, size * 0.5);
+    const shMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35 });
+    const sh = new THREE.Mesh(shGeo, shMat);
+    sh.position.y = -size * 0.45;
+    group.add(sh);
+
+    return group;
+}
+
+// Grid lines
+const gridMat = new THREE.LineBasicMaterial({ color: 0x1a2332, transparent: true, opacity: 0.4 });
+for (let x = 0; x <= GRID_W; x++) {
+    const xPos = OFFSET_X - BLOCK_SIZE/2 + x * BLOCK_SIZE;
+    scene.add(new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints([
+            new THREE.Vector3(xPos, OFFSET_Y - BLOCK_SIZE/2, -0.5),
+            new THREE.Vector3(xPos, OFFSET_Y + GRID_H * BLOCK_SIZE - BLOCK_SIZE/2, -0.5)
+        ]), gridMat
+    ));
+}
+for (let y = 0; y <= GRID_H; y++) {
+    const yPos = OFFSET_Y - BLOCK_SIZE/2 + y * BLOCK_SIZE;
+    scene.add(new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints([
+            new THREE.Vector3(OFFSET_X - BLOCK_SIZE/2, yPos, -0.5),
+            new THREE.Vector3(OFFSET_X + GRID_W * BLOCK_SIZE - BLOCK_SIZE/2, yPos, -0.5)
+        ]), gridMat
+    ));
+}
+
+// Frame
+scene.add(new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(OFFSET_X - BLOCK_SIZE/2, OFFSET_Y - BLOCK_SIZE/2, 0),
+        new THREE.Vector3(OFFSET_X + GRID_W * BLOCK_SIZE - BLOCK_SIZE/2, OFFSET_Y - BLOCK_SIZE/2, 0),
+        new THREE.Vector3(OFFSET_X + GRID_W * BLOCK_SIZE - BLOCK_SIZE/2, OFFSET_Y + GRID_H * BLOCK_SIZE - BLOCK_SIZE/2, 0),
+        new THREE.Vector3(OFFSET_X - BLOCK_SIZE/2, OFFSET_Y + GRID_H * BLOCK_SIZE - BLOCK_SIZE/2, 0),
+        new THREE.Vector3(OFFSET_X - BLOCK_SIZE/2, OFFSET_Y - BLOCK_SIZE/2, 0),
+    ]), new THREE.LineBasicMaterial({ color: 0x2d3e50 })
+));
+
+// Pre-planned pieces that will fill complete rows
+// Using O-pieces (2x2): 5 O-pieces fill 2 complete rows every time
+const pieceSequence = [];
+
+// Each batch of 5 O-pieces creates 2 complete lines
+for (let batch = 0; batch < 20; batch++) {
+    // Alternate colors by using different pieces for variety
+    const colorOffset = batch % 7;
+
+    // 5 O-pieces per batch, filling columns 0-1, 2-3, 4-5, 6-7, 8-9
+    pieceSequence.push({ tetroIdx: 1, x: 0, color: TETROMINOES[(0 + colorOffset) % 7].color });
+    pieceSequence.push({ tetroIdx: 1, x: 2, color: TETROMINOES[(1 + colorOffset) % 7].color });
+    pieceSequence.push({ tetroIdx: 1, x: 4, color: TETROMINOES[(2 + colorOffset) % 7].color });
+    pieceSequence.push({ tetroIdx: 1, x: 6, color: TETROMINOES[(3 + colorOffset) % 7].color });
+    pieceSequence.push({ tetroIdx: 1, x: 8, color: TETROMINOES[(4 + colorOffset) % 7].color });
+}
+
+const TOTAL_PIECES = pieceSequence.length;
+
+// Stats
+let score = 0;
+let linesCleared = 0;
+let level = 1;
+let piecesPlaced = 0;
+
+// Current piece state
+let currentPieceIdx = -1;
+let currentBlocks = [];
+let pieceStartY = GRID_H + 5;
+let pieceLandY = 0;
+let pieceX = 0;
+let currentTetro = null;
+let pieceLanded = false;
+let isClearing = false; // Prevent spawning during line clear
+
+// Sections
+const SECTIONS = [
+    { label: 'SENIOR GRAPHIC DESIGNER', title: 'Building blocks that scale', text: '12+ years designing systems for global brands. Ready to shape Ninox\'s visual language.' },
+    { label: 'EXPERIENCE', title: 'Modular design systems', text: 'GLS Group — 40+ countries. Rituals — Campaign systems. IKEA — Sustainability.' },
+    { label: 'TOOLS', title: 'Connected workflows', text: 'Figma · Adobe CC · Midjourney. AI-powered design in daily practice.' },
+    { label: 'WHY NINOX', title: 'No-code innovation', text: 'Ninox empowers building without code. I design the blocks people build with. Berlin ready.' },
+    { label: 'CONTACT', title: 'Let\'s build together', text: 'jan.lonnqvist@windowslive.com · +31 619 584 748' },
+];
+
+// UI
+const scoreEl = document.getElementById('score');
+const linesEl = document.getElementById('lines');
+const levelEl = document.getElementById('level');
+const piecesEl = document.getElementById('pieces');
+const labelEl = document.getElementById('label');
+const titleEl = document.getElementById('title');
+const textEl = document.getElementById('text');
+const navEl = document.getElementById('nav');
+
+SECTIONS.forEach((_, i) => {
+    const dot = document.createElement('div');
+    dot.className = 'nav-dot' + (i === 0 ? ' active' : '');
+    dot.onclick = () => scrollTo({ top: (i / (SECTIONS.length - 1)) * maxScroll, behavior: 'smooth' });
+    navEl.appendChild(dot);
+});
+const navDots = document.querySelectorAll('.nav-dot');
+
+function updateUI() {
+    scoreEl.textContent = String(score).padStart(6, '0');
+    linesEl.textContent = String(linesCleared).padStart(3, '0');
+    levelEl.textContent = String(level).padStart(2, '0');
+    piecesEl.textContent = String(piecesPlaced).padStart(3, '0');
+}
+
+function flashScore() {
+    scoreEl.classList.add('flash');
+    setTimeout(() => scoreEl.classList.remove('flash'), 200);
+}
+
+function updateContent(idx) {
+    const s = SECTIONS[idx];
+    labelEl.textContent = s.label;
+    titleEl.textContent = s.title;
+    textEl.textContent = s.text;
+    navDots.forEach((d, i) => d.classList.toggle('active', i === idx));
+}
+
+// Find landing Y for a piece
+function findLandingY(tetro, px) {
+    for (let testY = GRID_H; testY >= 0; testY--) {
+        let canPlace = true;
+        for (const [cx, cy] of tetro.cells) {
+            const gx = px + cx;
+            const gy = testY - cy;
+            if (gy < 0 || (gy < GRID_H && grid[gy][gx])) {
+                canPlace = false;
+                break;
+            }
+        }
+        if (canPlace) {
+            // Check one row lower
+            let blocked = false;
+            for (const [cx, cy] of tetro.cells) {
+                const gx = px + cx;
+                const gy = testY - cy - 1;
+                if (gy < 0 || (gy >= 0 && gy < GRID_H && grid[gy][gx])) {
+                    blocked = true;
+                    break;
+                }
+            }
+            if (blocked) return testY;
+        }
+    }
+    return 0;
+}
+
+// Place piece on grid
+function placePiece() {
+    if (!currentTetro) return;
+
+    for (const [cx, cy] of currentTetro.cells) {
+        const gx = pieceX + cx;
+        const gy = pieceLandY - cy;
+        if (gy >= 0 && gy < GRID_H && gx >= 0 && gx < GRID_W && !grid[gy][gx]) {
+            const block = createBlock(currentTetro.color);
+            block.position.set(
+                OFFSET_X + gx * BLOCK_SIZE,
+                OFFSET_Y + gy * BLOCK_SIZE,
+                0
+            );
+            scene.add(block);
+            grid[gy][gx] = block;
+        }
+    }
+
+    // Remove falling piece visuals
+    currentBlocks.forEach(b => scene.remove(b));
+    currentBlocks = [];
+
+    piecesPlaced++;
+    pieceLanded = true;
+
+    // Check for complete lines
+    checkLines();
+    updateUI();
+}
+
+function checkLines() {
+    const linesToClear = [];
+
+    for (let y = 0; y < GRID_H; y++) {
+        if (grid[y].every(cell => cell !== null)) {
+            linesToClear.push(y);
+        }
+    }
+
+    if (linesToClear.length > 0) {
+        isClearing = true;
+
+        // Flash
+        linesToClear.forEach(y => {
+            for (let x = 0; x < GRID_W; x++) {
+                if (grid[y][x]) {
+                    grid[y][x].children[0].material.color.setHex(0xffffff);
+                    grid[y][x].children[0].material.opacity = 1;
+                }
+            }
+        });
+
+        // Score
+        const lineScores = [0, 100, 300, 500, 800];
+        score += lineScores[Math.min(linesToClear.length, 4)] * level;
+        linesCleared += linesToClear.length;
+        level = Math.floor(linesCleared / 5) + 1;
+        flashScore();
+
+        setTimeout(() => {
+            linesToClear.sort((a, b) => b - a).forEach(clearedY => {
+                for (let x = 0; x < GRID_W; x++) {
+                    if (grid[clearedY][x]) {
+                        scene.remove(grid[clearedY][x]);
+                        grid[clearedY][x] = null;
+                    }
+                }
+
+                for (let y = clearedY; y < GRID_H - 1; y++) {
+                    for (let x = 0; x < GRID_W; x++) {
+                        grid[y][x] = grid[y + 1][x];
+                        if (grid[y][x]) {
+                            grid[y][x].position.y = OFFSET_Y + y * BLOCK_SIZE;
+                        }
+                    }
+                }
+
+                for (let x = 0; x < GRID_W; x++) {
+                    grid[GRID_H - 1][x] = null;
+                }
+            });
+            isClearing = false;
+            updateUI();
+        }, 200);
+    }
+}
+
+function spawnPiece(idx) {
+    if (idx >= TOTAL_PIECES) return;
+
+    const p = pieceSequence[idx];
+    currentTetro = { ...TETROMINOES[p.tetroIdx] };
+    // Use custom color if provided
+    if (p.color) currentTetro.color = p.color;
+
+    pieceX = p.x;
+    pieceStartY = GRID_H + 5;
+    pieceLandY = findLandingY(currentTetro, pieceX);
+    pieceLanded = false;
+    currentPieceIdx = idx;
+
+    // Create visual blocks
+    currentBlocks.forEach(b => scene.remove(b));
+    currentBlocks = [];
+
+    for (const [cx, cy] of currentTetro.cells) {
+        const block = createBlock(currentTetro.color);
+        scene.add(block);
+        currentBlocks.push(block);
+    }
+}
+
+// Scroll state
+let scroll = 0;
+let currentSection = 0;
+let lastSpawnedPiece = -1;
+
+const scrollContainer = document.querySelector('.scroll-container');
+let maxScroll = scrollContainer.offsetHeight - innerHeight;
+
+function resize() {
+    const w = canvasArea.clientWidth;
+    const h = canvasArea.clientHeight;
+
+    renderer.setSize(w, h);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+
+    const aspect = w / h;
+    const size = 10;
+    camera.left = -size * aspect;
+    camera.right = size * aspect;
+    camera.top = size;
+    camera.bottom = -size;
+    camera.updateProjectionMatrix();
+
+    maxScroll = scrollContainer.offsetHeight - innerHeight;
+}
+
+function animate() {
+    requestAnimationFrame(animate);
+
+    // Get current scroll
+    scroll = scrollY / maxScroll;
+
+    // Section
+    const sectionFloat = scroll * (SECTIONS.length - 1);
+    const newSection = Math.max(0, Math.min(Math.floor(sectionFloat + 0.01), SECTIONS.length - 1));
+    if (newSection !== currentSection) {
+        currentSection = newSection;
+        updateContent(currentSection);
+    }
+
+    // Calculate which piece and its fall progress from scroll
+    const scrollPerPiece = 1 / TOTAL_PIECES;
+    const targetPieceIdx = Math.floor(scroll / scrollPerPiece);
+    const pieceProgress = (scroll % scrollPerPiece) / scrollPerPiece;
+
+    // Spawn new piece if needed (but not during line clear)
+    if (targetPieceIdx > lastSpawnedPiece && targetPieceIdx < TOTAL_PIECES && !isClearing) {
+        lastSpawnedPiece = targetPieceIdx;
+        spawnPiece(targetPieceIdx);
+    }
+
+    // Animate current piece based on scroll progress (pause during clear)
+    if (currentBlocks.length > 0 && currentTetro && !pieceLanded && !isClearing) {
+        // Scroll directly controls Y position
+        const totalFallDistance = pieceStartY - pieceLandY;
+        const currentY = pieceStartY - (totalFallDistance * pieceProgress);
+
+        // Update block positions
+        currentTetro.cells.forEach((cell, i) => {
+            if (currentBlocks[i]) {
+                currentBlocks[i].position.x = OFFSET_X + (pieceX + cell[0]) * BLOCK_SIZE;
+                currentBlocks[i].position.y = OFFSET_Y + (currentY - cell[1]) * BLOCK_SIZE;
+            }
+        });
+
+        // Land when progress reaches 1
+        if (pieceProgress >= 0.95) {
+            placePiece();
+        }
+    }
+
+    renderer.render(scene, camera);
+}
+
+addEventListener('resize', resize);
+resize();
+updateUI();
+updateContent(0);
+animate();
+</script>
+</body>
+</html>
